@@ -25,13 +25,18 @@
   }
 
   let view = 'trip';
-  let dayIdx = 0;
+  const todayIndex = () => days[currentDay()] ? currentDay() : 0;
+  let dayIdx = todayIndex();
   let selectedStop = days[0].defaultSelect || 0;
   let stopFilter = 'all';
   let bookingFilter = 'all';
 
   function parseHash() {
     const h = location.hash;
+    if (h === '#tickets') {
+      view = 'tickets';
+      return;
+    }
     if (h === '#booking') {
       view = 'booking';
       return;
@@ -42,7 +47,7 @@
     }
     const m = /^#day([1-6])$/.exec(h);
     view = 'trip';
-    dayIdx = m ? Number(m[1]) - 1 : 0;
+    dayIdx = m ? Number(m[1]) - 1 : todayIndex();
     selectedStop = days[dayIdx].defaultSelect || 0;
   }
 
@@ -69,6 +74,9 @@
       const label = item.region === 'cn' ? 'Google 地圖參考' : 'Google 地圖';
       links.push('<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.query) + '" target="_blank" rel="noopener">' + label + '</a>');
     }
+    if (item.region === 'cn' && item.query) {
+      links.push('<a href="https://map.baidu.com/search/' + encodeURIComponent(item.query) + '" target="_blank" rel="noopener">百度地圖</a>');
+    }
     return links.join('');
   }
 
@@ -76,7 +84,7 @@
     const s = days[dayIdx].stops[i];
     if (stopFilter === 'all') return true;
     if (stopFilter === 'must') return s.kind === 'must' || s.kind === 'core' || s.kind === 'hot';
-    if (stopFilter === 'book') return s.kind === 'hot' || Boolean(s.warn && /預約|搶票|開搶|包場|鎖票|購票|船班/.test(s.warn));
+    if (stopFilter === 'book') return s.kind === 'hot' || Boolean(s.warn && /預約|搶票|開搶|包場|鎖票|購票|船班|船票|訂票|車票|起售|名額|票價/.test(s.warn));
     if (stopFilter === 'flex') return s.kind === 'flex' || s.kind === 'food' || s.kind === 'night';
     return true;
   }
@@ -85,23 +93,24 @@
     const s = days[d].stops[i];
     const k = stopKey(d, i);
     const fav = saved.has(k);
-    const action = inSaved ? 'jump' : 'select';
-    const dayPrefix = inSaved ? 'Day ' + (d + 1) + ' (' + days[d].date + ') · ' : '';
-    return (
-      '<article class="stop' + (!inSaved && i === selectedStop ? ' active' : '') + '" data-row="' + i + '">' +
-      '<div>' +
-      '<button type="button" class="open-stop" data-' + action + '="' + i + '" data-day="' + d + '">' +
-      '<span class="stop-meta"><span class="stamp">' + dayPrefix + s.time + '</span><span class="pill ' + pillClass(s.kind) + '">' + s.tag + '</span></span>' +
-      (inSaved ? '' : '<span style="color:#9f9687;font-family:var(--mono);font-size:13px;margin-right:6px;">' + String(i + 1).padStart(2, '0') + '</span>') +
-      s.name +
-      '</button>' +
-      (s.note ? '<p>' + s.note + '</p>' : '') +
-      (s.warn ? '<p class="stop-warn">' + s.warn + '</p>' : '') +
-      '<div class="stop-links">' + mapLinksHtml(s) + '</div>' +
-      '</div>' +
-      '<button type="button" class="star" data-save="' + k + '" aria-label="收藏 ' + s.name + '" aria-pressed="' + fav + '">' + (fav ? '★' : '☆') + '</button>' +
-      '</article>'
-    );
+    const images = (stopPhotos[k] || []).map(id => {
+      const photo = photos[id];
+      return `<figure><img loading="lazy" src="${photo.src}" alt="${photo.title}"><figcaption>${photo.title} · ${photo.author}</figcaption></figure>`;
+    }).join('');
+    return `<article class="stop" data-row="${i}">
+      <div class="clock">${inSaved ? days[d].date + ' · ' : ''}${s.time}</div>
+      <details>
+        <summary><span>${s.name}</span><small>${s.tag}</small></summary>
+        ${images}
+        <p>${s.note || ''}</p>
+        <div class="stop-links">
+          ${inSaved ? `<button data-jump="${i}" data-day="${d}">回當日行程</button>` : `<button data-select="${i}">在圖上看</button>`}
+          ${mapLinksHtml(s)}
+        </div>
+      </details>
+      <button type="button" class="star" data-save="${k}" aria-label="收藏 ${s.name}" aria-pressed="${fav}">${fav ? '★' : '☆'}</button>
+      ${s.warn ? `<p class="stop-warn">${s.warn}</p>` : ''}
+    </article>`;
   }
 
   function recCardHtml(rec) {
@@ -119,18 +128,30 @@
   get('days').innerHTML = days
     .map((d, i) => (
       '<a href="#day' + (i + 1) + '" class="day" data-day-tab="' + i + '">' +
-      '<span class="day-top"><strong>' + d.num + '</strong><span class="day-lunar">' + d.date + ' ' + d.lunar + '</span></span>' +
-      '<span class="day-city">' + d.city + '</span>' +
+      '<strong>' + d.date + '</strong><span>' + chapters[i][1] + '</span>' +
       '</a>'
     ))
     .join('');
 
-  const tripMap = window.createTripMap(get('trip-map'), get('reset-map'), selectStop);
+  let tripMap;
+  const route = get('route');
+  function openMap(index) {
+    if (!route.open) route.showModal();
+    if (!tripMap) tripMap = window.createTripMap(get('trip-map'), get('reset-map'), selectStop);
+    tripMap.render(days[dayIdx], showingStop);
+    selectStop(index ?? selectedStop, index !== undefined);
+    route.scrollTop = 0;
+  }
+  get('open-map').onclick = () => openMap();
+  get('map-stops').onclick = event => {
+    if (event.target.dataset.pin) selectStop(Number(event.target.dataset.pin),true);
+  };
 
   function selectStop(i, pan) {
     if (i < 0 || !days[dayIdx].stops[i]) return;
     selectedStop = i;
-    tripMap.select(i, pan !== false);
+    if (route.open) tripMap.select(i, pan !== false);
+    get('map-stops').querySelectorAll('button').forEach(el => el.setAttribute('aria-pressed', Number(el.dataset.pin) === i));
     get('list').querySelectorAll('.stop').forEach(el => {
       el.classList.toggle('active', Number(el.dataset.row) === i);
     });
@@ -150,18 +171,24 @@
       else el.removeAttribute('aria-current');
     });
 
-    get('area').textContent = d.area;
-    get('title').textContent = d.title;
+    const [id,,headline,story] = chapters[dayIdx];
+    get('cover').src = photos[id].src;
+    get('cover').alt = photos[id].title;
+    get('caption').textContent = photos[id].title + '　/　' + photos[id].author;
+    get('area').textContent = d.lunar + '　·　' + d.city;
+    get('title').textContent = headline;
+    get('dateline').textContent = '2 月 ' + (dayIdx+7) + ' 日　週' + d.weekday;
+    refreshClock(dayIdx,days);
     get('stay-pill').textContent = d.stay;
-    get('summary').textContent = d.summary;
+    get('summary').textContent = story;
     get('route-heading').textContent = d.city + '路線圖';
     get('route-sub').textContent = d.routeSub;
 
     const filterOpts = [
       ['all', '全部行程'],
-      ['must', '必去與交通'],
-      ['book', '須預約／搶票'],
-      ['flex', '彈性與美食']
+      ['must', '重點行程'],
+      ['book', '訂票預約'],
+      ['flex', '彈性行程']
     ];
     get('filters').innerHTML = filterOpts
       .map(([id, lbl]) => '<button type="button" data-filter="' + id + '" aria-pressed="' + (id === stopFilter) + '">' + lbl + '</button>')
@@ -186,7 +213,8 @@
       get('nightlife').hidden = true;
     }
 
-    tripMap.render(d, showingStop);
+    get('open-map').disabled = !visibleIndices.length;
+    get('map-stops').innerHTML = visibleIndices.map(i => `<button data-pin="${i}" aria-label="${d.stops[i].name}">${i+1}</button>`).join('');
     if (visibleIndices.length) selectStop(selectedStop, false);
     else get('focus').innerHTML = '<p>目前篩選條件無顯示站點。</p>';
   }
@@ -282,6 +310,8 @@
 
   function showView(nextView, pushHash) {
     view = nextView;
+    if (route.open) route.close();
+    get('tickets').hidden = view !== 'tickets';
     get('days').hidden = view !== 'trip';
     get('trip').hidden = view !== 'trip';
     get('booking').hidden = view !== 'booking';
@@ -304,10 +334,9 @@
 
     if (view === 'trip') {
       renderTrip();
-      setTimeout(() => tripMap.resize(), 40);
     } else if (view === 'booking') {
       renderBooking();
-    } else {
+    } else if (view === 'saved') {
       renderSaved();
     }
   }
@@ -328,10 +357,11 @@
 
     if (v) {
       showView(v, true);
+      window.scrollTo({top:0,behavior:'instant'});
       return;
     }
     if (select !== undefined) {
-      selectStop(Number(select), true);
+      openMap(Number(select));
       return;
     }
     if (filter) {
@@ -369,7 +399,9 @@
       selectedStop = Number(jump);
       stopFilter = 'all';
       showView('trip', true);
-      get('focus').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const item = get('list').querySelector('[data-row="' + jump + '"]');
+      item.querySelector('details').open = true;
+      item.scrollIntoView({ block: 'center' });
     }
   });
 
@@ -387,9 +419,25 @@
     parseHash();
     stopFilter = 'all';
     showView(view, false);
+    window.scrollTo({top:0,behavior:'instant'});
   });
+
+  let lastDay = currentDay();
+  function tick() {
+    if (lastDay !== currentDay() && !location.hash && !route.open) {
+      dayIdx = todayIndex();
+      selectedStop = 0;
+      stopFilter = 'all';
+      renderTrip();
+    }
+    lastDay = currentDay();
+    refreshClock(dayIdx, days);
+  }
+  setInterval(tick, 15000);
+  document.addEventListener('visibilitychange', tick);
 
   parseHash();
   updateCounters();
   showView(view, false);
+  tick();
 })();

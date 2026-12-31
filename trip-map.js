@@ -24,7 +24,7 @@ window.createTripMap = function createTripMap(container, resetBtn, onSelect) {
       }).addTo(map);
     }
   });
-  voyager.addTo(map);
+  if (!window.OFFLINE_GUIDE || navigator.onLine) voyager.addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
 
   const layer = L.layerGroup().addTo(map);
