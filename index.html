@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f1e8">
+<title>金廈泉春節六日誌｜2027.02.07–02.12</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="masthead">
+ <div class="wrap mast">
+  <div class="brand">
+   <p class="edition">KINMEN · XIAMEN · QUANZHOU / 2027.02.07–02.12</p>
+   <h1>金廈泉<span>春節六日誌</span></h1>
+  </div>
+  <nav class="views" aria-label="主要檢視">
+   <button type="button" data-view="trip" aria-pressed="true">每日行程</button>
+   <button type="button" data-view="booking" aria-pressed="false">訂票與提醒 <span id="todo-badge" class="badge-count">0</span></button>
+   <button type="button" data-view="saved" aria-pressed="false">收藏 <span id="saved-count" class="badge-count">0</span></button>
+  </nav>
+ </div>
+ <div class="transit-bar">
+  <div class="wrap transit-strip">
+   <span><strong>去程機票</strong> 2/7 AE2073 松山 15:40 → 金門 17:00</span>
+   <span><strong>小三通去</strong> 2/8 17:00 水頭→五通（15:30 報到）</span>
+   <span><strong>小三通回</strong> 2/12 14:30 五通→水頭（13:15 報到）</span>
+   <span><strong>回程機票</strong> 2/12 AE1276 金門 18:55 → 松山 19:55</span>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <nav id="days" aria-label="選擇天數"></nav>
+
+ <section id="trip">
+  <header class="day-head">
+   <div>
+    <p id="area" class="edition"></p>
+    <h2 id="title"></h2>
+   </div>
+   <p id="stay-pill" class="stay-pill"></p>
+  </header>
+  <p id="summary" class="day-summary"></p>
+
+  <div class="layout">
+   <section class="explorer" aria-labelledby="route-heading">
+    <div class="route-head">
+     <div>
+      <h3 id="route-heading">路線地圖</h3>
+      <span id="route-sub" class="route-sub"></span>
+     </div>
+     <button type="button" id="reset-map">顯示整天路線</button>
+    </div>
+    <div id="trip-map" aria-label="當日行程互動地圖"></div>
+    <div class="map-legend">
+     <span><i class="dot dot-must"></i>必守交通</span>
+     <span><i class="dot dot-hot"></i>熱門必搶</span>
+     <span><i class="dot dot-core"></i>核心景點</span>
+     <span><i class="dot dot-flex"></i>彈性選去</span>
+    </div>
+    <p class="map-note">編號依當日順序連線（虛線表搭船或動車）。金門導航請開 Google 地圖；廈門與泉州強烈建議開<strong>高德地圖</strong>，Google 在大陸會有偏移。</p>
+    <div id="focus" aria-live="polite"></div>
+   </section>
+
+   <section class="stops" aria-label="當日行程表">
+    <div id="filters" aria-label="行程篩選"></div>
+    <div id="list"></div>
+   </section>
+  </div>
+
+  <section id="food" class="editorial-block" aria-labelledby="food-title">
+   <div class="block-head">
+    <p class="edition">LOCAL EATS</p>
+    <h2 id="food-title">這天順路吃什麼</h2>
+   </div>
+   <div id="food-list" class="card-grid"></div>
+  </section>
+
+  <section id="nightlife" class="editorial-block" aria-labelledby="nightlife-title" hidden>
+   <div class="block-head">
+    <p class="edition">AFTER HOURS</p>
+    <h2 id="nightlife-title">夜生活與湯泉參考</h2>
+   </div>
+   <p class="block-desc">春節初二至初五獨立場館營業時間偶有調整，出發前建議先在微信、小紅書或大眾點評確認當日開門狀態。</p>
+   <div id="nightlife-list" class="card-grid"></div>
+  </section>
+ </section>
+
+ <section id="booking" hidden>
+  <header class="section-intro">
+   <div>
+    <p class="edition">BOOKING TIMELINE &amp; CHECKLIST</p>
+    <h2>訂票時間軸與行前檢查</h2>
+    <p class="day-summary">依台北時間由近到遠排序。點開每項可看台灣人持台胞證的操作步驟，勾選進度自動保存在這台裝置的瀏覽器中。</p>
+   </div>
+   <div class="progress-box">
+    <span class="edition">PROGRESS</span>
+    <strong id="progress-text">0 / 0</strong>
+   </div>
+  </header>
+
+  <div id="booking-filters" class="sub-filters" aria-label="訂票篩選"></div>
+  <div id="booking-list" class="timeline-list"></div>
+
+  <section class="editorial-block">
+   <div class="block-head">
+    <p class="edition">BEFORE YOU GO</p>
+    <h2>出發前防雷檢查表</h2>
+   </div>
+   <p class="block-desc">彙整台灣經小三通赴陸、春節連假、華信國內線限重與公務身分報備的 10 項必檢提醒。</p>
+   <div id="checklist-list" class="check-grid"></div>
+  </section>
+ </section>
+
+ <section id="saved" hidden>
+  <header class="section-intro">
+   <div>
+    <p class="edition">BOOKMARKS</p>
+    <h2>收藏景點</h2>
+    <p class="day-summary">在行程清單點 ☆ 即可將想去的點收在這裡，點選項目能直接跳回當日路線地圖。資料保存在目前瀏覽器。</p>
+   </div>
+  </header>
+  <div id="saved-list"></div>
+ </section>
+</main>
+
+<footer class="wrap site-footer">
+ <span>金廈泉春節六日誌（農曆初二至初七）· 僅供行程參考，航班與船班以當日官方公告為準。</span>
+ <div class="footer-links">
+  <a href="https://ticket.wujiangferry.com.tw/" target="_blank" rel="noopener">金廈泉小三通售票網</a>
+  <a href="https://harbor.kinmen.gov.tw/" target="_blank" rel="noopener">金門縣港務處</a>
+  <a href="https://www.12306.cn/" target="_blank" rel="noopener">鐵路 12306</a>
+  <a href="https://docs.google.com/spreadsheets/d/1J2J65Z5s09nSs4uoRLxg_ZINcibxWzreliqsPDxtSWo/edit#gid=861376947" target="_blank" rel="noopener">雲端行程主表</a>
+ </div>
+</footer>
+
+<div id="notice" role="status" hidden></div>
+<script defer src="vendor/leaflet/leaflet.js"></script>
+<script defer src="trip-data.js?v=1"></script>
+<script defer src="trip-map.js?v=1"></script>
+<script defer src="trip.js?v=1"></script>
+</body>
+</html>
